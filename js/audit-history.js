@@ -45,11 +45,18 @@
    if(priorInserts.length)correctedAuditIds.add(priorInserts[0].id);
   });
   const engineerEditIds=new Set(records.filter(x=>x.entity_type==='visit'&&x.action==='visit_update'&&isEngineerAction(x)).map(x=>x.id));
-  const cutoff=new Date();cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-7);
   const needsManagerApproval=x=>{
    if(x.action!=='visit_insert'||x.entity_type!=='visit')return true;
-   const visitDate=visitDateOf(x);if(!visitDate)return false;
-   const parsed=new Date(visitDate+'T00:00:00');return !Number.isNaN(parsed.getTime())&&parsed<cutoff;
+   const visitDate=visitDateOf(x);
+   const registrationValue=x.new_data?.created_at||x.created_at;
+   if(!visitDate||!registrationValue)return false;
+   const visitDay=new Date(visitDate+'T00:00:00');
+   const registeredAt=new Date(registrationValue);
+   if(Number.isNaN(visitDay.getTime())||Number.isNaN(registeredAt.getTime()))return false;
+   const visitLocalDay=Date.UTC(visitDay.getFullYear(),visitDay.getMonth(),visitDay.getDate());
+   const registrationLocalDay=Date.UTC(registeredAt.getFullYear(),registeredAt.getMonth(),registeredAt.getDate());
+   const daysLate=Math.floor((registrationLocalDay-visitLocalDay)/86400000);
+   return daysLate>7;
   };
   const decidedIds=new Set(records.filter(x=>x.entity_type==='visit'&&['visit_accepted','visit_cancelled'].includes(x.action)).map(x=>x.entity_id));records.filter(x=>x.entity_type==='visit_approval_request'&&x.action==='approval_approved').forEach(x=>{const approvedId=x.new_data?.approved_visit_id;if(approvedId)decidedIds.add(approvedId)});
   const deletedIds=new Set(records.filter(x=>x.entity_type==='visit'&&x.action==='visit_delete').map(x=>x.entity_id));
