@@ -27,7 +27,7 @@ function exportDevices(){
    fileName='Celltac_G_PPM_Devices_'+dateStamp+'.xlsx';
   }else{
    const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-   const csv='\\uFEFF'+[headers,...data].map(row=>row.map(csvCell).join(',')).join('\\r\\n');
+   const csv='﻿'+[headers,...data].map(row=>row.map(csvCell).join(',')).join('\r\n');
    blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
    fileName='Celltac_G_PPM_Devices_'+dateStamp+'.csv';
   }
@@ -45,7 +45,7 @@ function downloadTemplate(){
   const ws=window.XLSX?XLSX.utils.aoa_to_sheet([headers,...sample]):null;
   let blob,fileName;
   if(ws){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Devices');blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});fileName='Celltac_G_PPM_Devices_Template.xlsx'}
-  else{const csv='\\uFEFF'+[headers,...sample].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');blob=new Blob([csv],{type:'text/csv;charset=utf-8'});fileName='Celltac_G_PPM_Devices_Template.csv'}
+  else{const csv='﻿'+[headers,...sample].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');blob=new Blob([csv],{type:'text/csv;charset=utf-8'});fileName='Celltac_G_PPM_Devices_Template.csv'}
   excelMessage('تم تجهيز نموذج الاستيراد. اضغط على الرابط إذا لم يبدأ التنزيل تلقائيًا: ',true);triggerDeviceDownload(blob,fileName);
  }catch(e){excelMessage('تعذر تجهيز النموذج: '+(e?.message||String(e)))}
 }</script></div></body></html>
