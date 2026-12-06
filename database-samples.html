@@ -85,7 +85,7 @@ function applyFilters(){
  const previous={};Object.values(allByDevice).forEach(a=>{a.sort((x,y)=>String(x.visit_date||'').localeCompare(String(y.visit_date||''))||String(x.created_at||'').localeCompare(String(y.created_at||'')));a.forEach((v,i)=>previous[v.id]=i?a[i-1]:null)});
  const selected=$('allDevices').checked?null:[...document.querySelectorAll('.deviceCheck:checked')].map(x=>x.value);
  const h=$('hospital').value,f=$('from').value,t=$('to').value;
- shown=visits.filter(v=>{const d=v.devices||{};return(selected===null||selected.includes(v.device_id))&&(!h||d.hospital_name===h)&&(!f||v.visit_date>=f)&&(!t||v.visit_date<=t)}).map(v=>{const p=previous[v.id];return{...v,prev:p||null,delta:p?Number(v.total_count)-Number(p.total_count):null}}).sort((a,b)=>String(a.visit_date||'').localeCompare(String(b.visit_date||''))||String(a.devices?.hospital_name||'').localeCompare(String(b.devices?.hospital_name||''),'ar')||String(a.devices?.serial_number||'').localeCompare(String(b.devices?.serial_number||'')));
+ shown=visits.filter(v=>{const d=v.devices||{};return(selected===null||selected.includes(v.device_id))&&(!h||d.hospital_name===h)&&(!f||v.visit_date>=f)&&(!t||v.visit_date<=t)}).map(v=>{const p=previous[v.id];return{...v,prev:p||null,delta:p?Number(v.total_count)-Number(p.total_count):null}}).sort((a,b)=>String(a.devices?.hospital_name||'').localeCompare(String(b.devices?.hospital_name||''),'ar')||String(a.devices?.serial_number||'').localeCompare(String(b.devices?.serial_number||''),'numeric')||String(a.visit_date||'').localeCompare(String(b.visit_date||''))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
  render();
 }
 function render(){
