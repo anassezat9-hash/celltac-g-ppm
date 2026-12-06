@@ -43,21 +43,32 @@
 <div class="table-wrap"><table><thead><tr><th>م</th><th>الجهة</th><th>Serial</th><th>تاريخ الزيارة</th><th>تاريخ الزيارة السابقة</th><th>قراءة الزيارة السابقة</th><th>إجمالي العينات الحالي</th><th>العينات منذ الزيارة السابقة</th><th>المهندس</th></tr></thead><tbody id="body"><tr><td colspan="9">جاري تحميل البيانات...</td></tr></tbody></table></div>
 <div class="muted" style="margin-top:10px">ملاحظة: يتم تحديد الزيارة السابقة من سجل الجهاز بالكامل أولًا، ثم تطبيق المدة المختارة؛ لذلك لن تتغير المقارنة عند تحديد فترة زمنية. أول زيارة لكل جهاز لا يكون لها فرق عينات سابق.</div>
 </div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=20261206-samples"></script><script src="js/common.js?v=20261206-samples"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=20261206-samples2"></script><script src="js/common.js?v=20261206-samples2"></script>
 <script>
 let profile,visits=[],devices=[],shown=[];
 const $=id=>document.getElementById(id),num=n=>Number(n||0).toLocaleString('en-US');
 (async()=>{profile=await requireRole('manager');if(!profile)return;$('who').textContent=profile.full_name;await loadData()})();
 async function loadData(){
- $('msg').className='msg';$('msg').textContent='جاري تحميل الزيارات...';$('body').innerHTML='<tr><td colspan="9">جاري تحميل البيانات...</td></tr>';
+ $('msg').className='msg';$('msg').textContent='جاري تحميل الزيارات من قاعدة البيانات...';$('body').innerHTML='<tr><td colspan="9">جاري تحميل البيانات...</td></tr>';
  try{
-  let all=[],from=0,step=1000;
-  while(true){const{data,error}=await sb.from('visits').select('id,device_id,engineer_id,visit_date,total_count,created_at,devices:device_id(serial_number,hospital_name),engineers:engineer_id(name)').order('visit_date',{ascending:true}).order('created_at',{ascending:true}).range(from,from+step-1);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<step)break;from+=step}
-  visits=all;devices=[...new Map(all.filter(v=>v.device_id).map(v=>[v.device_id,{id:v.device_id,serial:v.devices?.serial_number||'',hospital:v.devices?.hospital_name||'غير مسجل'}])).values()];
+  if(!window.sb)throw new Error('لم يكتمل الاتصال بقاعدة البيانات. أعد تحميل الصفحة.');
+  const request=sb.from('visits').select('id,device_id,engineer_id,visit_date,total_count,created_at,devices:device_id(serial_number,hospital_name,hospital_type,governorate,installation_date),engineers:engineer_id(name)').order('visit_date',{ascending:true}).order('created_at',{ascending:true});
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل الزيارات بعد 25 ثانية. تحقق من الاتصال ثم اضغط تحديث البيانات.')),25000));
+  const {data,error}=await Promise.race([request,timeout]);
+  if(error)throw error;
+  visits=data||[];
+  devices=[...new Map(visits.filter(v=>v.device_id).map(v=>[v.device_id,{id:v.device_id,serial:v.devices?.serial_number||'',hospital:v.devices?.hospital_name||'غير مسجل'}])).values()];
   const hospitals=[...new Set(devices.map(d=>d.hospital).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   $('hospital').innerHTML='<option value="">كل الجهات</option>'+hospitals.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
-  renderDeviceOptions();$('msg').className='msg ok';$('msg').textContent='✓ تم تحميل '+num(visits.length)+' زيارة من قاعدة البيانات.';applyFilters();
- }catch(e){$('msg').className='msg err';$('msg').textContent='تعذر تحميل البيانات: '+(e.message||e);$('body').innerHTML='<tr><td colspan="9">تعذر تحميل البيانات.</td></tr>'}
+  renderDeviceOptions();
+  $('msg').className='msg ok';$('msg').textContent='✓ تم تحميل '+num(visits.length)+' زيارة من قاعدة البيانات.';
+  applyFilters();
+ }catch(e){
+  console.error('Samples report load failed:',e);
+  $('msg').className='msg err';$('msg').textContent='تعذر تحميل الحصر: '+(e?.message||String(e));
+  $('body').innerHTML='<tr><td colspan="9">تعذر تحميل البيانات. راجع رسالة الخطأ بالأعلى.</td></tr>';
+  $('visitCount').textContent='—';$('deviceCount').textContent='—';$('sampleTotal').textContent='—';$('export').disabled=true;
+ }
 }
 function renderDeviceOptions(){const q=$('deviceSearch').value.trim().toLowerCase(),h=$('hospital').value;const list=devices.filter(d=>(!h||d.hospital===h)&&(!q||(d.serial+' '+d.hospital).toLowerCase().includes(q)));$('deviceList').innerHTML=list.map(d=>'<label class="device-option"><input type="checkbox" class="deviceCheck" value="'+esc(d.id)+'"> <b>'+esc(d.serial)+'</b> — '+esc(d.hospital)+'</label>').join('')||'<div class="muted">لا توجد أجهزة مطابقة.</div>'}
 function applyFilters(){
