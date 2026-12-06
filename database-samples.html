@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Celltac G PPM — حصر عدد العينات</title>
+<link rel="stylesheet" href="assets/style.css?v=20261206-samples">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+.db-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.db-nav .active{background:#0f6673;color:#fff}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+.table-wrap{overflow:auto;margin-top:14px}.table-wrap table{min-width:920px;width:100%;border-collapse:collapse}
+.table-wrap th,.table-wrap td{padding:10px 9px;border-bottom:1px solid #e7ebef;text-align:center;white-space:nowrap}
+.table-wrap th{background:#f3f7f8;position:sticky;top:0;z-index:1}
+.device-box{border:1px solid #e5eaf0;border-radius:10px;padding:10px;max-height:210px;overflow:auto;background:#fff}
+.device-option{display:flex;gap:8px;align-items:center;padding:5px 2px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#f7fafb;border:1px solid #e5edf0;border-radius:12px;padding:12px}.kpi b{display:block;font-size:22px;color:#0f6673;margin-top:5px}
+.muted{color:#64748b;font-size:12px}.negative{color:#b42318;font-weight:bold}.first{color:#64748b}
+@media(max-width:600px){.page-title{align-items:flex-start}.filters{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header class="header"><div class="brand">📊 حصر لعدد العينات</div><div class="userbar"><span id="who"></span><a class="btn btn-light" href="database.html?v=20261206-samples">🗄️ إدارة قاعدة البيانات</a><a class="btn btn-light" href="manager.html">المدير</a><button class="btn btn-light" onclick="logout()">خروج</button></div></header>
+<div class="container">
+<div class="db-nav"><a class="btn" href="database-devices.html">🖥️ الأجهزة</a><a class="btn" href="database-visits.html">📋 الزيارات</a><a class="btn" href="database-engineers.html">👨‍🔧 المهندسون</a><a class="btn active" href="database-samples.html">📊 حصر العينات</a></div>
+<div class="card">
+<div class="page-title"><div><h2>📊 حصر لعدد العينات</h2><div class="small">حصر كل زيارة ومقارنتها بالقراءة السابقة لنفس الجهاز.</div></div><button class="btn" id="reload">↻ تحديث البيانات</button></div>
+<div class="filters" style="margin-top:14px">
+<div><label for="hospital">الجهة</label><select id="hospital"><option value="">كل الجهات</option></select></div>
+<div><label for="from">من تاريخ</label><input id="from" type="date"></div>
+<div><label for="to">إلى تاريخ</label><input id="to" type="date"></div>
+<div><label for="deviceSearch">بحث عن جهاز (Serial / اسم الجهة)</label><input id="deviceSearch" type="search" placeholder="اكتب للبحث..."></div>
+</div>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px">
+<label class="device-option"><input type="checkbox" id="allDevices" checked> كل الأجهزة</label>
+<span class="muted">ألغِ الاختيار لتحديد جهاز واحد أو أكثر:</span>
+<button class="btn" id="selectVisible" type="button">تحديد الظاهر</button><button class="btn" id="clearDevices" type="button">مسح التحديد</button>
+</div>
+<div id="deviceList" class="device-box" style="display:none;margin-top:8px"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" id="apply">عرض الحصر</button><button class="btn" id="reset">إلغاء الفلاتر</button><button class="btn" id="export" disabled>⬇️ تحميل Excel</button></div>
+<div id="msg" class="msg"></div>
+<div class="kpis"><div class="kpi">عدد الزيارات المعروضة<b id="visitCount">—</b></div><div class="kpi">عدد الأجهزة<b id="deviceCount">—</b></div><div class="kpi">إجمالي العينات منذ الزيارة السابقة<b id="sampleTotal">—</b></div></div>
+<div class="table-wrap"><table><thead><tr><th>م</th><th>الجهة</th><th>Serial</th><th>تاريخ الزيارة</th><th>تاريخ الزيارة السابقة</th><th>قراءة الزيارة السابقة</th><th>إجمالي العينات الحالي</th><th>العينات منذ الزيارة السابقة</th><th>المهندس</th></tr></thead><tbody id="body"><tr><td colspan="9">جاري تحميل البيانات...</td></tr></tbody></table></div>
+<div class="muted" style="margin-top:10px">ملاحظة: يتم تحديد الزيارة السابقة من سجل الجهاز بالكامل أولًا، ثم تطبيق المدة المختارة؛ لذلك لن تتغير المقارنة عند تحديد فترة زمنية. أول زيارة لكل جهاز لا يكون لها فرق عينات سابق.</div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=20261206-samples"></script><script src="js/common.js?v=20261206-samples"></script>
+<script>
+let profile,visits=[],devices=[],shown=[];
+const $=id=>document.getElementById(id),num=n=>Number(n||0).toLocaleString('en-US');
+(async()=>{profile=await requireRole('manager');if(!profile)return;$('who').textContent=profile.full_name;await loadData()})();
+async function loadData(){
+ $('msg').className='msg';$('msg').textContent='جاري تحميل الزيارات...';$('body').innerHTML='<tr><td colspan="9">جاري تحميل البيانات...</td></tr>';
+ try{
+  let all=[],from=0,step=1000;
+  while(true){const{data,error}=await sb.from('visits').select('id,device_id,engineer_id,visit_date,total_count,created_at,devices:device_id(serial_number,hospital_name),engineers:engineer_id(name)').order('visit_date',{ascending:true}).order('created_at',{ascending:true}).range(from,from+step-1);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<step)break;from+=step}
+  visits=all;devices=[...new Map(all.filter(v=>v.device_id).map(v=>[v.device_id,{id:v.device_id,serial:v.devices?.serial_number||'',hospital:v.devices?.hospital_name||'غير مسجل'}])).values()];
+  const hospitals=[...new Set(devices.map(d=>d.hospital).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  $('hospital').innerHTML='<option value="">كل الجهات</option>'+hospitals.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
+  renderDeviceOptions();$('msg').className='msg ok';$('msg').textContent='✓ تم تحميل '+num(visits.length)+' زيارة من قاعدة البيانات.';applyFilters();
+ }catch(e){$('msg').className='msg err';$('msg').textContent='تعذر تحميل البيانات: '+(e.message||e);$('body').innerHTML='<tr><td colspan="9">تعذر تحميل البيانات.</td></tr>'}
+}
+function renderDeviceOptions(){const q=$('deviceSearch').value.trim().toLowerCase(),h=$('hospital').value;const list=devices.filter(d=>(!h||d.hospital===h)&&(!q||(d.serial+' '+d.hospital).toLowerCase().includes(q)));$('deviceList').innerHTML=list.map(d=>'<label class="device-option"><input type="checkbox" class="deviceCheck" value="'+esc(d.id)+'"> <b>'+esc(d.serial)+'</b> — '+esc(d.hospital)+'</label>').join('')||'<div class="muted">لا توجد أجهزة مطابقة.</div>'}
+function applyFilters(){
+ if($('from').value&&$('to').value&&$('from').value>$('to').value){$('msg').className='msg err';$('msg').textContent='تاريخ البداية يجب أن يكون قبل تاريخ النهاية.';return}
+ const allByDevice={};visits.forEach(v=>{if(!v.device_id)return;(allByDevice[v.device_id]??=[]).push(v)});
+ const previous={};Object.values(allByDevice).forEach(a=>{a.sort((x,y)=>String(x.visit_date||'').localeCompare(String(y.visit_date||''))||String(x.created_at||'').localeCompare(String(y.created_at||'')));a.forEach((v,i)=>previous[v.id]=i?a[i-1]:null)});
+ const selected=$('allDevices').checked?null:[...document.querySelectorAll('.deviceCheck:checked')].map(x=>x.value);
+ const h=$('hospital').value,f=$('from').value,t=$('to').value;
+ shown=visits.filter(v=>{const d=v.devices||{};return(selected===null||selected.includes(v.device_id))&&(!h||d.hospital_name===h)&&(!f||v.visit_date>=f)&&(!t||v.visit_date<=t)}).map(v=>{const p=previous[v.id];return{...v,prev:p||null,delta:p?Number(v.total_count)-Number(p.total_count):null}}).sort((a,b)=>String(a.visit_date||'').localeCompare(String(b.visit_date||''))||String(a.devices?.hospital_name||'').localeCompare(String(b.devices?.hospital_name||''),'ar')||String(a.devices?.serial_number||'').localeCompare(String(b.devices?.serial_number||'')));
+ render();
+}
+function render(){
+ $('body').innerHTML=shown.length?shown.map((v,i)=>'<tr><td>'+ (i+1)+'</td><td>'+esc(v.devices?.hospital_name||'غير مسجل')+'</td><td><b>'+esc(v.devices?.serial_number||'—')+'</b></td><td>'+esc(v.visit_date||'—')+'</td><td>'+(v.prev?esc(v.prev.visit_date||'—'):'<span class="first">أول زيارة</span>')+'</td><td>'+(v.prev?num(v.prev.total_count):'—')+'</td><td>'+num(v.total_count)+'</td><td>'+(v.delta===null?'<span class="first">—</span>':'<b class="'+(v.delta<0?'negative':'')+'">'+num(v.delta)+'</b>')+'</td><td>'+esc(v.engineers?.name||'—')+'</td></tr>').join(''):'<tr><td colspan="9">لا توجد زيارات مطابقة للفلاتر.</td></tr>';
+ $('visitCount').textContent=num(shown.length);$('deviceCount').textContent=num(new Set(shown.map(v=>v.device_id)).size);$('sampleTotal').textContent=num(shown.reduce((s,v)=>s+(v.delta===null?0:v.delta),0));$('export').disabled=!shown.length;
+}
+$('allDevices').onchange=()=>{$('deviceList').style.display=$('allDevices').checked?'none':'block';if($('allDevices').checked)applyFilters()};
+$('deviceSearch').oninput=renderDeviceOptions;$('hospital').onchange=()=>{renderDeviceOptions();if(!$('allDevices').checked)applyFilters()};
+$('selectVisible').onclick=()=>document.querySelectorAll('.deviceCheck').forEach(x=>x.checked=true);
+$('clearDevices').onclick=()=>document.querySelectorAll('.deviceCheck').forEach(x=>x.checked=false);
+$('apply').onclick=applyFilters;$('reload').onclick=loadData;
+$('reset').onclick=()=>{$('hospital').value='';$('from').value='';$('to').value='';$('deviceSearch').value='';$('allDevices').checked=true;$('deviceList').style.display='none';renderDeviceOptions();applyFilters()};
+$('export').onclick=()=>{if(!shown.length||!window.XLSX)return;const data=shown.map((v,i)=>({'م':i+1,'الجهة':v.devices?.hospital_name||'غير مسجل','Serial':v.devices?.serial_number||'','تاريخ الزيارة':v.visit_date||'','تاريخ الزيارة السابقة':v.prev?.visit_date||'','قراءة الزيارة السابقة':v.prev?Number(v.prev.total_count):'','إجمالي العينات الحالي':Number(v.total_count),'العينات منذ الزيارة السابقة':v.delta===null?'':v.delta,'المهندس':v.engineers?.name||''}));data.push({'م':'','الجهة':'الإجمالي','','Serial':'','','تاريخ الزيارة':'','','تاريخ الزيارة السابقة':'','قراءة الزيارة السابقة':'','إجمالي العينات الحالي':shown.reduce((s,v)=>s+Number(v.total_count||0),0),'العينات منذ الزيارة السابقة':shown.reduce((s,v)=>s+(v.delta===null?0:v.delta),0),'المهندس':''});const ws=XLSX.utils.json_to_sheet(data);ws['!cols']=[{wch:6},{wch:30},{wch:16},{wch:14},{wch:16},{wch:18},{wch:20},{wch:25},{wch:22}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'حصر العينات');const name='Celltac_Samples_Count'+($('hospital').value?'_'+$('hospital').value.replace(/[^\u0600-\u06FF\w-]+/g,'_'):'_All')+($('from').value?'_'+$('from').value:'')+($('to').value?'_to_'+$('to').value:'')+'.xlsx';XLSX.writeFile(wb,name);$('msg').className='msg ok';$('msg').textContent='✓ تم تصدير '+num(shown.length)+' زيارة إلى Excel.'};
+</script></body></html>
