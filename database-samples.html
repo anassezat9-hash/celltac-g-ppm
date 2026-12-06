@@ -43,25 +43,33 @@
 <div class="table-wrap"><table><thead><tr><th>م</th><th>الجهة</th><th>Serial</th><th>تاريخ الزيارة</th><th>تاريخ الزيارة السابقة</th><th>قراءة الزيارة السابقة</th><th>إجمالي العينات الحالي</th><th>العينات منذ الزيارة السابقة</th><th>المهندس</th></tr></thead><tbody id="body"><tr><td colspan="9">جاري تحميل البيانات...</td></tr></tbody></table></div>
 <div class="muted" style="margin-top:10px">ملاحظة: يتم تحديد الزيارة السابقة من سجل الجهاز بالكامل أولًا، ثم تطبيق المدة المختارة؛ لذلك لن تتغير المقارنة عند تحديد فترة زمنية. أول زيارة لكل جهاز لا يكون لها فرق عينات سابق.</div>
 </div></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=20261206-samples2"></script><script src="js/common.js?v=20261206-samples2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=20261206-samples3"></script><script src="js/common.js?v=20261206-samples3"></script>
 <script>
 let profile,visits=[],devices=[],shown=[];
 const $=id=>document.getElementById(id),num=n=>Number(n||0).toLocaleString('en-US');
 (async()=>{profile=await requireRole('manager');if(!profile)return;$('who').textContent=profile.full_name;await loadData()})();
+async function call(action){
+ const {data:{session},error}=await sb.auth.getSession();
+ if(error||!session)throw new Error('انتهت جلسة المدير. سجل الدخول مرة أخرى.');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/manage-data',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_ANON_KEY},body:JSON.stringify({action})});
+ const raw=await response.text();let result={};try{result=JSON.parse(raw)}catch(e){result={error:raw}}
+ if(!response.ok)throw new Error(result.error||('HTTP '+response.status));
+ return result;
+}
 async function loadData(){
- $('msg').className='msg';$('msg').textContent='جاري تحميل الزيارات من قاعدة البيانات...';$('body').innerHTML='<tr><td colspan="9">جاري تحميل البيانات...</td></tr>';
+ $('msg').className='msg';$('msg').textContent='جاري تحميل الزيارات...';$('body').innerHTML='<tr><td colspan="9">جاري تحميل البيانات...</td></tr>';
  try{
-  if(!window.sb)throw new Error('لم يكتمل الاتصال بقاعدة البيانات. أعد تحميل الصفحة.');
-  const request=sb.from('visits').select('id,device_id,engineer_id,visit_date,total_count,created_at,devices:device_id(serial_number,hospital_name,hospital_type,governorate,installation_date),engineers:engineer_id(name)').order('visit_date',{ascending:true}).order('created_at',{ascending:true});
-  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل الزيارات بعد 25 ثانية. تحقق من الاتصال ثم اضغط تحديث البيانات.')),25000));
-  const {data,error}=await Promise.race([request,timeout]);
-  if(error)throw error;
-  visits=data||[];
-  devices=[...new Map(visits.filter(v=>v.device_id).map(v=>[v.device_id,{id:v.device_id,serial:v.devices?.serial_number||'',hospital:v.devices?.hospital_name||'غير مسجل'}])).values()];
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل البيانات بعد 25 ثانية.')),25000));
+  const [visitResult,deviceResult]=await Promise.race([Promise.all([call('list_visits'),call('list_devices')]),timeout]);
+  visits=visitResult.visits||[];
+  const deviceRows=deviceResult.devices||[];
+  const deviceMap=new Map(deviceRows.map(d=>[d.id,d]));
+  visits=visits.map(v=>({...v,devices:v.devices||deviceMap.get(v.device_id)||{},engineers:v.engineers||{}}));
+  devices=deviceRows.map(d=>({id:d.id,serial:d.serial_number||'',hospital:d.hospital_name||'غير مسجل'}));
   const hospitals=[...new Set(devices.map(d=>d.hospital).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   $('hospital').innerHTML='<option value="">كل الجهات</option>'+hospitals.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('');
   renderDeviceOptions();
-  $('msg').className='msg ok';$('msg').textContent='✓ تم تحميل '+num(visits.length)+' زيارة من قاعدة البيانات.';
+  $('msg').className='msg ok';$('msg').textContent='✓ تم تحميل '+num(visits.length)+' زيارة و'+num(devices.length)+' جهاز.';
   applyFilters();
  }catch(e){
   console.error('Samples report load failed:',e);
