@@ -3,7 +3,7 @@ body{background:#f5f8fa}.samples-wrap{max-width:1400px;margin:0 auto}.back{margi
 </style></head><body><header class="header"><div class="brand">Celltac G PPM — تقرير العينات</div><div class="userbar"><a class="btn btn-light" href="manager.html">↩️ العودة للمدير</a><span id="who"></span><button class="btn btn-light" onclick="logout()">خروج</button></div></header><div class="container samples-wrap"><div class="back"><h1 style="margin:0 0 4px">🧪 إجمالي العينات المحسوبة</h1><div class="small" style="color:#0f6673;font-weight:700">التقرير مفصول حسب الجهة ورقم Serial Number — كل جهاز اختيار مستقل</div><div class="small">اختار فترة زمنية وجهة واحدة أو أكثر، وسيتم حساب العينات من فرق Total Count بين كل زيارة والقراءة السابقة لنفس الجهاز.</div></div>
 <div class="card"><h2>🔎 خيارات التقرير</h2><div class="filter-grid"><div class="filter-box"><label>من تاريخ</label><input id="from" type="date"><label style="margin-top:9px;display:block">إلى تاريخ</label><input id="to" type="date"></div><div class="filter-box"><label>الجهات</label><div class="entity-tools"><input id="entitySearch" placeholder="بحث باسم الجهة"><button id="allBtn" class="btn" type="button">تحديد الكل</button></div><div id="entities" class="entity-list"></div></div></div><div class="actions"><button id="run" class="btn btn-primary">📊 عرض التقرير</button><button id="exportExcel" class="btn" type="button" disabled>📥 تصدير Excel</button><button id="clear" class="btn" type="button">مسح الاختيارات</button></div><div id="msg" class="msg"></div></div>
 <div id="result" style="display:none"><div class="summary"><div class="sum"><span>إجمالي العينات</span><b id="totalSamples">0</b></div><div class="sum"><span>عدد الجهات/الأجهزة</span><b id="totalHospitals">0</b></div><div class="sum"><span>عدد الأجهزة المسجلة في النظام</span><b id="totalDevices">0</b></div><div class="sum"><span>عدد الزيارات المحتسبة</span><b id="totalVisits">0</b></div></div>
-<div class="card"><h2>📋 ملخص العينات حسب الجهة</h2><div class="table-wrap"><table class="report-table"><thead><tr><th>الجهة</th><th>عدد الأجهزة</th><th>عدد الزيارات</th><th>إجمالي العينات</th></tr></thead><tbody id="summaryBody"></tbody></table></div></div>
+<div class="card"><h2>📋 ملخص العينات حسب الجهة</h2><div class="table-wrap"><table class="report-table"><thead><tr><th>الجهة</th><th>عدد الزيارات</th><th>إجمالي العينات</th></tr></thead><tbody id="summaryBody"></tbody></table></div></div>
 <div class="card"><h2>📑 التفاصيل</h2><div class="table-wrap"><table class="report-table"><thead><tr><th>التاريخ</th><th>الجهة</th><th>Serial</th><th>القراءة السابقة</th><th>Total Count</th><th>العينات</th><th>المهندس</th></tr></thead><tbody id="detailBody"></tbody></table></div></div></div></div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=readingconflict2"></script><script src="js/common.js?v=readingconflict1"></script><script>
 let profile,visits=[],entities=[],conflicts=[],lastCalculated=[],lastSummary=[],registeredDevicesCount=0;
@@ -70,10 +70,10 @@ function runReport(){
 
  // Count every selected serial in the device totals, including first visits with no prior reading.
  const hs=new Map();calculated.forEach(x=>{if(!hs.has(x.entityKey))hs.set(x.entityKey,{label:x.entityLabel,devices:new Set(),visits:0,samples:0});const h=hs.get(x.entityKey);h.devices.add(x.deviceKey);h.visits++;if(x.delta!=null)h.samples+=x.delta});
- lastSummary=[...hs.entries()].sort((a,b)=>b[1].samples-a[1].samples).map(([key,x])=>({'الجهة':x.label,'عدد الأجهزة':x.devices.size,'عدد الزيارات':x.visits,'إجمالي العينات':x.samples}));
+ lastSummary=[...hs.entries()].sort((a,b)=>b[1].samples-a[1].samples).map(([key,x])=>({'الجهة':x.label,'عدد الزيارات':x.visits,'إجمالي العينات':x.samples}));
 
  $('totalSamples').textContent=total.toLocaleString('en-US');$('totalHospitals').textContent=hs.size.toLocaleString('en-US');$('totalDevices').textContent=registeredDevicesCount.toLocaleString('en-US');$('totalVisits').textContent=calculated.length.toLocaleString('en-US');
- $('summaryBody').innerHTML=[...hs.entries()].sort((a,b)=>b[1].samples-a[1].samples).map(([key,x])=>'<tr><td style="text-align:right;font-weight:700">'+esc(x.label)+'</td><td>'+x.devices.size+'</td><td>'+x.visits+'</td><td><b>'+x.samples.toLocaleString('en-US')+'</b></td></tr>').join('')||'<tr><td colspan="4"><div class="empty">لا توجد بيانات مطابقة.</div></td></tr>';
+ $('summaryBody').innerHTML=[...hs.entries()].sort((a,b)=>b[1].samples-a[1].samples).map(([key,x])=>'<tr><td style="text-align:right;font-weight:700">'+esc(x.label)+'</td><td>'+x.visits+'</td><td><b>'+x.samples.toLocaleString('en-US')+'</b></td></tr>').join('')||'<tr><td colspan="3"><div class="empty">لا توجد بيانات مطابقة.</div></td></tr>';
  $('detailBody').innerHTML=calculated.sort((a,b)=>String(b.visit_date).localeCompare(String(a.visit_date))).map(x=>'<tr><td>'+esc(x.visit_date||'—')+'</td><td style="text-align:right">'+esc(x.entityLabel)+'</td><td><b>'+esc(x.serial)+'</b></td><td>'+esc(x.prev==null?'—':x.prev)+'</td><td>'+esc(x.total_count)+'</td><td><b>'+esc(x.delta==null?'—':(x.approvedException?'0 (استثناء معتمد) ':x.delta))+'</b></td><td>'+esc(x.engineer_name)+'</td></tr>').join('')||'<tr><td colspan="7"><div class="empty">لا توجد بيانات مطابقة.</div></td></tr>';
  $('result').style.display='block';$('exportExcel').disabled=false;$('msg').className='msg ok';$('msg').textContent=usable.length?('✓ إجمالي الزيارات المعروضة: '+calculated.length+'، والزيارات التي أمكن حساب العينات منها: '+usable.length+'.'):'لا توجد زيارات لها قراءة سابقة يمكن حساب العينات منها.';
 }
@@ -94,7 +94,7 @@ $('exportExcel').onclick=()=>{
  const wb=XLSX.utils.book_new();
  const summaryWs=XLSX.utils.json_to_sheet(lastSummary);
  const detailWs=XLSX.utils.json_to_sheet(details);
- summaryWs['!cols']=[{wch:48},{wch:15},{wch:15},{wch:20}];
+ summaryWs['!cols']=[{wch:52},{wch:18},{wch:22}];
  detailWs['!cols']=[{wch:16},{wch:42},{wch:18},{wch:18},{wch:18},{wch:16},{wch:24},{wch:24}];
  summaryWs['!views']=[{rightToLeft:true}];
  detailWs['!views']=[{rightToLeft:true}];
