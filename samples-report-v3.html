@@ -12,9 +12,9 @@ const $=id=>document.getElementById(id);
 async function loadData(){
  const {data,error}=await sb.from('visits').select('id,device_id,engineer_id,visit_date,total_count,created_at,devices:device_id(serial_number,hospital_name),engineers:engineer_id(name)').order('visit_date',{ascending:true}).order('created_at',{ascending:true});
  if(error){$('msg').className='msg err';$('msg').textContent='تعذر تحميل البيانات: '+error.message;return}
- const deviceCountResult=await sb.from('devices').select('id',{count:'exact',head:true});
+ const deviceCountResult=await sb.rpc('get_registered_devices_count');
  if(deviceCountResult.error){$('msg').className='msg err';$('msg').textContent='تعذر قراءة إجمالي الأجهزة المسجلة: '+deviceCountResult.error.message;return}
- registeredDevicesCount=Number(deviceCountResult.count||0);
+ registeredDevicesCount=Number(deviceCountResult.data||0);
  const sync=await sb.rpc('sync_visit_reading_conflicts');
  if(sync.error){$('msg').className='msg err';$('msg').textContent='تعذر التحقق من تعارضات القراءات؛ تم إيقاف التقرير احتياطياً: '+sync.error.message;return}
  const conflictResult=await sb.from('visit_reading_conflicts').select('id,visit_id,device_id,serial_number,hospital_name,visit_date,previous_visit_date,current_total_count,previous_total_count,difference,status').in('status',['open','approved_closed']);
