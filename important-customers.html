@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Celltac G PPM — العملاء المهمين</title>
-<link rel="stylesheet" href="assets/style.css?v=20261107-important-customers1">
+<link rel="stylesheet" href="assets/style.css?v=20261229-period-days-dynamic1">
 <style>
 body{background:#f5f8fa}.page-wrap{max-width:1400px;margin:0 auto}.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.page-head h1{margin:0 0 5px;font-size:22px}.toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filter-grid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px}.filter-box{padding:12px;border:1px solid #e5eaf0;border-radius:12px;background:#fff}.filter-box label{display:block;margin-bottom:6px;font-weight:700;font-size:12px}.filter-box input{width:100%}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.sum{background:#fff;border:1px solid #e5eaf0;border-radius:14px;padding:14px;text-align:center}.sum span{display:block;color:#64748b;font-size:12px}.sum b{display:block;font-size:25px;margin-top:5px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.section-title h2{margin:0}.table-wrap{overflow:auto}.report-table{width:100%;border-collapse:collapse;min-width:760px}.report-table th,.report-table td{padding:10px 8px;border-bottom:1px solid #e7edf2;text-align:center;font-size:12px;vertical-align:middle}.report-table th{background:#f3f6f8;font-weight:800;position:sticky;top:0}.report-table td:first-child,.report-table th:first-child{text-align:right}.customer-name{font-weight:800;color:#153b45}.sample-number{font-size:15px;font-weight:900;color:#0f6673}.rank{display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:27px;border-radius:50%;background:#e6f3f4;color:#0f6673;font-weight:900}.muted{color:#64748b}.empty{padding:22px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc}.status-line{font-size:12px;color:#64748b}.detail-panel{display:none;margin-top:14px}.detail-panel.open{display:block}.warning-card{border-right:4px solid #d97706}.warning-row{background:#fffaf0}.btn-small{font-size:11px;padding:7px 10px}.customer-actions{white-space:nowrap}.last-updated{font-size:11px;color:#64748b}@media(max-width:760px){.filter-grid,.summary{grid-template-columns:1fr}.page-head{align-items:flex-start}.page-head h1{font-size:19px}.report-table{min-width:700px}.sum b{font-size:22px}}
 </style>
@@ -25,8 +25,8 @@ body{background:#f5f8fa}.page-wrap{max-width:1400px;margin:0 auto}.page-head{dis
  <div class="page-head">
   <div>
    <h1>⭐ العملاء المهمين</h1>
-   <div class="small" style="color:#0f6673;font-weight:700">الجهات التي حقق أحد أجهزتها 2,500 عينة أو أكثر بين آخر زيارتين بفاصل لا يتجاوز 45 يومًا</div>
-   <div class="status-line">يُصنَّف الجهاز عميلًا مهمًا إذا زاد Total Count بمقدار 2,500 عينة أو أكثر بين آخر زيارتين متتاليتين، بشرط ألا يزيد الفاصل بينهما عن 45 يومًا.</div>
+   <div class="small" style="color:#0f6673;font-weight:700">الجهات التي حقق أحد أجهزتها 2,500 عينة أو أكثر بين آخر زيارتين وفق الفترة المحددة في الإعدادات</div>
+   <div class="status-line">يُصنَّف الجهاز عميلًا مهمًا إذا زاد Total Count بمقدار 2,500 عينة أو أكثر بين آخر زيارتين متتاليتين، بشرط ألا يتجاوز الفاصل عدد الأيام المحدد في الإعدادات.</div>
   </div>
   <div class="toolbar-actions">
    <span id="lastUpdated" class="last-updated">لم يتم التحديث بعد</span>
@@ -36,7 +36,7 @@ body{background:#f5f8fa}.page-wrap{max-width:1400px;margin:0 auto}.page-head{dis
  <div class="card">
   <h2>⚙️ إعدادات التصنيف</h2>
   <div class="filter-grid" style="grid-template-columns:repeat(2,minmax(150px,1fr))">
-   <div class="filter-box"><label for="periodDays">أقصى فاصل بين زيارتين (يومًا)</label><input id="periodDays" type="number" min="1" max="45" step="1" value="45"><div class="small muted" style="margin-top:5px">يُحسب الفرق بين آخر زيارتين للجهاز؛ الحد الأقصى 45 يومًا.</div></div>
+   <div class="filter-box"><label for="periodDays">أقصى فاصل بين زيارتين (يومًا)</label><input id="periodDays" type="number" min="1" step="1" inputmode="numeric" value="45"><div class="small muted" style="margin-top:5px">يُحسب الفرق بين آخر زيارتين للجهاز وفق عدد الأيام الذي تحدده، دون حد أقصى ثابت.</div></div>
    <div class="filter-box"><label for="threshold">الحد الأدنى للعينات</label><input id="threshold" type="number" min="0" step="1" value="2500"><div class="small muted" style="margin-top:5px">أي جهة تصل إلى الرقم المحدد أو تتجاوزه تظهر في القائمة.</div></div>
   </div>
   <div id="msg" class="msg"></div>
@@ -80,7 +80,7 @@ body{background:#f5f8fa}.page-wrap{max-width:1400px;margin:0 auto}.page-head{dis
    <tbody id="uncalculatedBody"></tbody>
   </table></div>
  </div>
- <div class="small muted" style="margin:12px 2px">يتم فحص آخر زيارتين متتاليتين لكل جهاز. يدخل الجهاز ضمن العملاء المهمين إذا كان فرق Total Count لا يقل عن 2,500 عينة، والفاصل بين الزيارتين لا يزيد عن 45 يومًا. لا تُحتسب الأجهزة التي لديها تعارض قراءة مفتوح بين الزيارتين أو قراءة عداد منخفضة. يتم التحديث تلقائيًا كل 5 دقائق.</div>
+ <div class="small muted" style="margin:12px 2px">يتم فحص آخر زيارتين متتاليتين لكل جهاز. يدخل الجهاز ضمن العملاء المهمين إذا كان فرق Total Count لا يقل عن 2,500 عينة، والفاصل بين الزيارتين لا يتجاوز عدد الأيام المحدد في الإعدادات. لا تُحتسب الأجهزة التي لديها تعارض قراءة مفتوح بين الزيارتين أو قراءة عداد منخفضة. يتم التحديث تلقائيًا كل 5 دقائق.</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js?v=20261107-important-customers2"></script>
@@ -130,7 +130,19 @@ async function loadData(){
  }
 }
 function render(){
- const maxGap=Math.max(1,Math.min(45,Math.floor(Number($('periodDays').value)||45)));$('periodDays').value=String(maxGap);
+ const rawDays=$('periodDays').value.trim();
+ const maxGap=Number(rawDays);
+ if(!rawDays||!Number.isSafeInteger(maxGap)||maxGap<1){
+  $('periodDays').setCustomValidity('أدخل عدد أيام صحيحًا أكبر من صفر.');
+  $('msg').className='msg err';
+  $('msg').textContent='أدخل عدد أيام صحيحًا أكبر من صفر. يمكن استخدام أي عدد أيام موجب دون حد أقصى ثابت.';
+  $('customerCount').textContent='0';$('importantSamples').textContent='0';$('importantDevices').textContent='0';
+  $('periodLabel').textContent='يرجى إدخال عدد أيام صحيح أكبر من صفر.';
+  $('customersBody').innerHTML='<tr><td colspan="7"><div class="empty">أدخل عدد الأيام المطلوب لحساب فاصل الزيارات.</div></td></tr>';
+  $('conflictCard').style.display='none';$('detailPanel').classList.remove('open');groups=[];
+  return;
+ }
+ $('periodDays').setCustomValidity('');
  const threshold=Math.max(0,Number($('threshold').value||2500));
  $('periodLabel').textContent='شرط التأهل: فرق العداد '+formatNumber(threshold)+' عينة أو أكثر بين آخر زيارتين متتاليتين، والفاصل بينهما لا يتجاوز '+maxGap+' يومًا';
  const ordered=[...visits].filter(v=>v.visit_date).sort((a,b)=>String(a.visit_date).localeCompare(String(b.visit_date))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
