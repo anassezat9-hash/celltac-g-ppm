@@ -143,6 +143,7 @@ function render(){
   return;
  }
  $('periodDays').setCustomValidity('');
+ if($('msg').textContent.startsWith('أدخل عدد أيام صحيحًا')){$('msg').className='msg';$('msg').textContent='';}
  const threshold=Math.max(0,Number($('threshold').value||2500));
  $('periodLabel').textContent='شرط التأهل: فرق العداد '+formatNumber(threshold)+' عينة أو أكثر بين آخر زيارتين متتاليتين، والفاصل بينهما لا يتجاوز '+maxGap+' يومًا';
  const ordered=[...visits].filter(v=>v.visit_date).sort((a,b)=>String(a.visit_date).localeCompare(String(b.visit_date))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
